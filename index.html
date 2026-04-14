@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>커피트럭 손익 계산기</title>
+    <style>
+        :root { --primary-color: #6d4c41; --accent-color: #ff9800; --bg-color: #f5f5f5; }
+        body { font-family: 'Pretendard', sans-serif; background-color: var(--bg-color); padding: 20px; color: #333; }
+        .container { max-width: 500px; margin: auto; background: white; padding: 25px; border-radius: 15px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+        h2 { text-align: center; color: var(--primary-color); margin-bottom: 25px; }
+        .input-group { margin-bottom: 15px; }
+        label { display: block; font-size: 0.9em; font-weight: bold; margin-bottom: 5px; color: #555; }
+        input { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; font-size: 1em; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        button { width: 100%; padding: 15px; background: var(--primary-color); color: white; border: none; border-radius: 8px; font-size: 1.1em; font-weight: bold; cursor: pointer; margin-top: 10px; }
+        .result-card { margin-top: 25px; padding: 20px; border-radius: 12px; display: none; }
+        .revenue { background: #e8f5e9; border: 1px solid #c8e6c9; }
+        .expense { background: #ffebee; border: 1px solid #ffcdd2; margin-top: 10px; }
+        .profit { background: #fff3e0; border: 2px solid var(--accent-color); margin-top: 15px; text-align: center; }
+        .profit h3 { margin: 0; color: #e65100; }
+        .info-text { font-size: 0.8em; color: #888; margin-top: 5px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>🚚 장거리 출장 손익 계산기</h2>
+    
+    <div class="input-group">
+        <label>편도 거리 (km)</label>
+        <input type="number" id="dist" value="250">
+    </div>
+
+    <div class="grid">
+        <div class="input-group">
+            <label>10km당 요금 (원)</label>
+            <input type="number" id="ratePer10km" value="18000">
+        </div>
+        <div class="input-group">
+            <label>왕복 소요 시간 (시간)</label>
+            <input type="number" id="hours" value="6">
+        </div>
+    </div>
+
+    <div class="grid">
+        <div class="input-group">
+            <label>차량 연비 (km/L)</label>
+            <input type="number" id="efficiency" value="7">
+        </div>
+        <div class="input-group">
+            <label>현재 유가 (L당/원)</label>
+            <input type="number" id="fuelPrice" value="2000">
+        </div>
+    </div>
+
+    <div class="input-group">
+        <label>알바 시급 (원)</label>
+        <input type="number" id="wage" value="15000">
+    </div>
+
+    <button onclick="calculate()">실시간 손익 분석하기</button>
+
+    <div id="resultArea">
+        <div class="result-card revenue" id="revCard">
+            <strong>예상 청구 출장비: <span id="resTotalFee">0</span>원</strong>
+            <div class="info-text">(기본 40km 10만 원 포함 기준)</div>
+        </div>
+
+        <div class="result-card expense" id="expCard">
+            <strong>총 발생 실비: <span id="resTotalExp">0</span>원</strong>
+            <div class="info-text">⛽ 유류비: <span id="resFuel">0</span>원</div>
+            <div class="info-text">👤 알바 추가지불액: <span id="resWage">0</span>원</div>
+            <div class="info-text">🛠 차량 감가/통행료(추정): <span id="resDep">0</span>원</div>
+        </div>
+
+        <div class="result-card profit" id="profitCard">
+            <small>모든 실비 제외 후</small>
+            <h3>최종 순수익: <span id="resProfit">0</span>원</h3>
+        </div>
+    </div>
+</div>
+
+<script>
+    function calculate() {
+        // 입력값 읽기
+        const dist = parseFloat(document.getElementById('dist').value);
+        const rate10 = parseFloat(document.getElementById('ratePer10km').value);
+        const hours = parseFloat(document.getElementById('hours').value);
+        const eff = parseFloat(document.getElementById('efficiency').value);
+        const fPrice = parseFloat(document.getElementById('fuelPrice').value);
+        const wage = parseFloat(document.getElementById('wage').value);
+
+        // 1. 청구 출장비 계산 (기본 10만 + 40km 초과분)
+        let baseFee = 100000;
+        let extraDist = Math.max(0, dist - 40);
+        let extraFee = (extraDist / 10) * rate10;
+        let totalRevenue = baseFee + extraFee;
+
+        // 2. 실비 계산 (왕복 기준)
+        let fuelCost = (dist * 2 / eff) * fPrice; // 유류비
+        let wageCost = hours * wage; // 이동시간 알바비
+        let depCost = dist * 2 * 200; // 감가상각 및 톨비 (km당 200원 추정치)
+        let totalExpense = fuelCost + wageCost + depCost;
+
+        // 3. 순수익
+        let netProfit = totalRevenue - totalExpense;
+
+        // 결과 화면 표시
+        document.getElementById('resTotalFee').innerText = Math.round(totalRevenue).toLocaleString();
+        document.getElementById('resTotalExp').innerText = Math.round(totalExpense).toLocaleString();
+        document.getElementById('resFuel').innerText = Math.round(fuelCost).toLocaleString();
+        document.getElementById('resWage').innerText = Math.round(wageCost).toLocaleString();
+        document.getElementById('resDep').innerText = Math.round(depCost).toLocaleString();
+        document.getElementById('resProfit').innerText = Math.round(netProfit).toLocaleString();
+
+        document.getElementById('revCard').style.display = 'block';
+        document.getElementById('expCard').style.display = 'block';
+        document.getElementById('profitCard').style.display = 'block';
+    }
+</script>
+
+</body>
+</html>
